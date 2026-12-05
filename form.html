@@ -126,7 +126,7 @@ const AC = [[0, 'تست نزدم'], [1, 'زیر ۴'], [2, '۴ تا ۶'], [3, '۷
 const ORDER = ['6:', '1:فیزیک', '1:شیمی', '86:', '5:', '2:'].filter(k => CAT[k]);
 const EXL = [['6:', 'ریاضی'], ['1:فیزیک', 'فیزیک'], ['1:شیمی', 'شیمی'], ['5:', 'ادبیات'], ['2:', 'عربی'], ['100:', 'پیام‌های آسمان'], ['98:', 'مطالعات']];
 // پیش‌پُرِ مشاور از لینک: #p=base64url(JSON) — { id, nm, cn, g, s:{k:n}, dm }
-let PRE = {}; try { const h = new URLSearchParams(location.hash.slice(1)).get('p'); if (h) PRE = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))) || {}; } catch (e) { PRE = {}; }
+let PRE = /*PREFILL*/null || {}; if (!PRE.id) try { const h = new URLSearchParams(location.hash.slice(1)).get('p'); if (h) PRE = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))) || {}; } catch (e) { PRE = {}; }
 const KEY = 'bpf9:' + (PRE.id || 'x');
 const blank = () => ({ nm: PRE.nm || '', g: '', d: [0, 0, 0, 0, 0, 0, 0], b: [], s: {}, q: {}, ac: {}, hard: [], f: '', bon: null, ex: [], note: '' });
 let A = blank(); try { const sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && sv.v === 1) A = { ...A, ...sv.a }; } catch (e) {}
@@ -226,7 +226,7 @@ const B = {
       if (iso < todayIso()) { toast('این روز گذشته'); A.ex[i].date = ''; render(); return; } A.ex[i].date = iso; render(); };
     el.querySelectorAll('[data-exd],[data-exm]').forEach(s => s.onchange = () => setD(+(s.dataset.exd ?? s.dataset.exm))); },
   note: () => { $('#note').oninput = e => { A.note = e.target.value.slice(0, 600); save(); }; },
-  send: async () => { const code = await mkCode(), nm = A.nm.trim() || 'دانش‌آموز', fn = `bonyad-form-${PRE.id || 'student'}-${todayIso()}.txt`;   // اسمِ فایل انگلیسی: بعضی مرورگرها اسمِ فارسی را «download» می‌کنند $('#code').textContent = code;
+  send: async () => { const code = await mkCode(), nm = A.nm.trim() || 'دانش‌آموز', fn = `bonyad-form-${PRE.id || 'student'}-${todayIso()}.txt`; $('#code').textContent = code;   // اسمِ فایل انگلیسی: بعضی مرورگرها اسمِ فارسی را «download» می‌کنند
     const txt = `فرم برنامه‌ی هفتگی — ${nm}\nپر شده در ${(() => { const j = todayJ(); return fa(j.jd) + ' ' + MON[j.jm - 1] + ' ' + fa(j.jy); })()}\n\n${review().map(([a, b]) => a + ': ' + String(b).replace(/<br>/g, ' | ').replace(/<[^>]+>/g, '')).join('\n')}\n\n— این فایل را برای مشاورت بفرست؛ مشاور آن را در برنامه‌ریز باز می‌کند —\n${code}\n`;
     const file = () => new File([new Blob(['\ufeff' + txt], { type: 'text/plain' })], fn, { type: 'text/plain' });
     const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file()); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); toast('فایل ذخیره شد؛ حالا از پیام‌رسان بفرستش'); };
