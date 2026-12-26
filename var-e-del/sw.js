@@ -1,5 +1,5 @@
 // ورِ دل — اول از روی خودِ گوشی باز می‌شه، نسخه‌ی تازه پشتِ صحنه می‌رسه. با هر نسخه، عدد V رو عوض کن.
-const V = 'vardel-29', F = 'vardelf-1';
+const V = 'vardel-30', F = 'vardelf-1';
 const PAGE = './', CORE = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png', 'favicon.png'];
 const FONTS = ['f/vz-ar.woff2', 'f/vz-la.woff2', 'f/nk-ar.woff2'];
 self.addEventListener('install', e => { e.waitUntil((async () => {
