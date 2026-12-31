@@ -1,5 +1,5 @@
 // استودیوی مشاور — کارِ آفلاین. با هر نسخه‌ی تازه، عددِ V را عوض کن.
-const V = 'studio-11.5.0';
+const V = 'studio-11.6.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('studio-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -34,3 +34,13 @@ async function wkFlush() {
   if (left) throw new Error('left ' + left);
 }
 self.addEventListener('sync', e => { if (e.tag !== 'wk-out') return; e.waitUntil(navigator.locks ? navigator.locks.request('wk-out', { ifAvailable: true }, l => { if (!l) throw new Error('busy'); return wkFlush(); }) : wkFlush()); });
+
+/* v11.6: روزی یک بار حتی با اپِ بسته (اندرویدِ نصب‌شده): هر گزارشی که داشبورد هنوز ثبتش نکرده دوباره می‌رود */
+async function wkDay() {
+  await wkFlush().catch(() => {}); const db = await wkDb(), up = await wkGet(db, 'wk_up'), b = await wkGet(db, 'wk_bk'); if (!up || !up.gh || !b || !b.L || !b.L.length || String(b.cid) !== String(up.cid) || Date.now() - (b.t || 0) < 20 * 3600e3) return;
+  const k = await crypto.subtle.importKey('raw', wkU8(up.rk), 'AES-GCM', false, ['encrypt']), te = new TextEncoder(), iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, te.encode(JSON.stringify({ v: 1, role: 'c', kind: 'bk', ts: Date.now(), by: b.by || '', L: b.L }))));
+  const name = 'r/c' + up.f + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + wkB64u(crypto.getRandomValues(new Uint8Array(4))) + '.bk';
+  const r = await fetch('https://api.github.com/repos/' + up.gh.repo + '/contents/' + (up.gh.dir || '') + name, { method: 'PUT', headers: { Authorization: 'Bearer ' + up.gh.t, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'nz: result', content: wkB64(te.encode(JSON.stringify({ v: 1, iv: wkB64u(iv), ct: wkB64u(ct) }))), branch: up.gh.br || 'main' }) });
+  if (r.ok) { b.t = Date.now(); await wkTx(db, 'readwrite', s => { s.put(b, 'wk_bk'); }); }
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'wk-day') e.waitUntil(wkDay()); });
