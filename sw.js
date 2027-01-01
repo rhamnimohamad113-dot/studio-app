@@ -1,6 +1,7 @@
 // استودیوی مشاور — کارِ آفلاین. با هر نسخه‌ی تازه، عددِ V را عوض کن.
-const V = 'studio-11.6.0';
+const V = 'studio-11.7.0';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const fetchP = new WeakMap();
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('studio-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -9,9 +10,10 @@ self.addEventListener('fetch', e => {
   if (new URL(r.url).pathname.includes('/var-e-del/')) return; // اپِ «ورِ دل» سرویس‌ورکر خودش رو داره
   { const p = new URL(r.url).pathname; if (p.includes('/bform/') || /\/form\.html$/.test(p)) return; } // فرمِ دانش‌آموزها جدا است؛ نباید جای صفحه‌ی اپ در حافظه بنشیند
   const page = r.mode === 'navigate';
-  // صفحه: اول شبکه (تا نسخه‌ی تازه بیاید)، اگر نت نبود از حافظه. بقیه: اول حافظه.
+  // صفحه: اول شبکه (تا نسخه‌ی تازه بیاید)؛ ولی اگر تا ۲/۵ ثانیه جواب نداد (اینترنت ملی، فیلتر، نت ضعیف) همان نسخه‌ی روی گوشی باز می‌شود. بقیه: اول حافظه.
+  if (page) { const net = fetch(r).then(x => { if (!x.ok && !x.redirected) return x; const c = x.clone(); return caches.open(V).then(k => k.put('./', c)).then(() => x, () => x); }); fetchP.set(e, net); e.waitUntil(net.catch(() => {})); }
   e.respondWith(page
-    ? fetch(r).then(x => { const c = x.clone(); caches.open(V).then(k => k.put('./', c)); return x; }).catch(() => caches.match('./').then(x => x || caches.match('index.html')))
+    ? (async () => { const net = fetchP.get(e), c = (await caches.match('./')) || (await caches.match('index.html')); if (!c) return net; return Promise.race([net.then(x => x.ok ? x : c, () => c), new Promise(f => setTimeout(() => f(c), 2500))]); })()
     : caches.match(r).then(h => h || fetch(r).then(x => { if (x && (x.ok || x.type === 'opaque')) { const c = x.clone(); caches.open(V).then(k => k.put(r, c)); } return x; })));
 });
 
